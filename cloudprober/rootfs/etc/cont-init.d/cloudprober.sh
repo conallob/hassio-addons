@@ -114,8 +114,14 @@ is_reserved_env() {
     esac
 }
 
+# bashio::config can't read this option: for a list it prints the elements one
+# after another (`.env_vars[]`), not the list, so a list of {name, value}
+# objects comes back as a stream of objects, and `jq '.[]'` over that walks each
+# object's *values*, handing the bare name to the next jq as if it were JSON
+# ("parse error: Invalid numeric literal"). Read the options file instead; the
+# default is `[]` when the option is absent.
 declare -A seen_env=()
-env_json=$(bashio::config 'env_vars')
+env_json=$(jq -c '.env_vars // []' /data/options.json)
 while IFS= read -r entry; do
     [ -z "${entry}" ] && continue
     env_name=$(printf '%s' "${entry}" | base64 -d | jq -r '.name')
@@ -133,7 +139,7 @@ while IFS= read -r entry; do
     printf '%s' "${env_value}" > "/var/run/s6/container_environment/${env_name}"
     export "${env_name}=${env_value}"
     bashio::log.info "Environment variable set: ${env_name}"
-done < <(printf '%s' "${env_json:-[]}" | jq -r '.[]? | @base64')
+done < <(printf '%s' "${env_json}" | jq -r '.[] | @base64')
 
 if [ -n "${seen_env[CLOUDPROBER_GRPC_PORT]:-}" ] && bashio::config.true 'grpc_enabled'; then
     bashio::log.warning "env_vars sets CLOUDPROBER_GRPC_PORT but grpc_enabled is true; grpc_enabled (9314) wins."
