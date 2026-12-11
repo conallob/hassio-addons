@@ -1,0 +1,29 @@
+name: "agentgateway"
+description: "MCP gateway: federates several MCP servers behind one OAuth-protected endpoint, injecting per-backend credentials and enforcing per-tool policy"
+version: "1.8.1"
+slug: "agentgateway"
+init: false
+arch:
+  - aarch64
+  - amd64
+url: "https://github.com/conallob/hassio-addons/tree/master/agentgateway"
+panel_icon: "mdi:gate-arrow-right"
+startup: services
+ports:
+  3000/tcp: null
+ports_description:
+  3000/tcp: "Gateway listener. Point a reverse proxy or tunnel (e.g. cloudflared) here; the port number is whatever your agentgateway_config binds."
+map:
+  - config:ro
+  - share:ro
+  - ssl:ro
+
+options:
+  agentgateway_config: ""
+  secrets: []
+
+schema:
+  agentgateway_config: str
+  secrets:
+    - name: match(^[A-Za-z0-9][A-Za-z0-9_.-]*$)
+      value: password

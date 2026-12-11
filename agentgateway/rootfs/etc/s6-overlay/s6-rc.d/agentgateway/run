@@ -1,0 +1,15 @@
+#!/usr/bin/with-contenv bashio
+# shellcheck shell=bash
+# ==============================================================================
+# Start agentgateway
+# ==============================================================================
+
+# Home Assistant's Docker network usually has IPv6 disabled; agentgateway
+# defaults to binding `::` and fails to start ("Address family not supported").
+export IPV6_ENABLED=false
+
+SESSION_KEY=$(cat /data/agentgateway/session.key)
+export SESSION_KEY
+
+bashio::log.info "Starting agentgateway with /data/agentgateway/config.yaml"
+exec agentgateway --file /data/agentgateway/config.yaml
