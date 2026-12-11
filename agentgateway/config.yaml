@@ -21,9 +21,16 @@ map:
 options:
   agentgateway_config: ""
   secrets: []
+  # Cloudflare Access (both required together). The full hostname, not just
+  # the team name: <your-team>.cloudflareaccess.com
+  cloudflare_access_team_hostname: ""
+  # Application Audience (AUD) tag from the Access application's Overview tab.
+  cloudflare_access_aud: ""
 
 schema:
   agentgateway_config: str
   secrets:
     - name: match(^[A-Za-z0-9][A-Za-z0-9_.-]*$)
       value: password
+  cloudflare_access_team_hostname: str?
+  cloudflare_access_aud: str?
