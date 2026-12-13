@@ -55,6 +55,30 @@ start on an invalid config, printing the gateway's own error.
 The gateway's YAML configuration. Required: the add-on will not start with it
 empty.
 
+#### Option: `extra_config_path`
+
+An additional YAML file to merge in, **relative to `/config`** (your HA config
+directory — mounted read-only), for example `agentgateway/extra.yaml`. A
+leading `/config/` is also accepted. Leave empty to disable.
+
+This is intended for a git-managed checkout:
+
+```
+/config/agentgateway/
+    extra.yaml        # additional top-level keys, e.g. more binds/targets
+```
+
+agentgateway has no native way to load more than one config file, so the
+add-on appends the extra file's contents after `agentgateway_config`'s own.
+Because this is a textual append, not a real YAML merge, **the two files must
+not define the same top-level key** (`binds`, `targets`, `policies`, ...) —
+the add-on refuses to start and names the conflicting key if they do. This is
+the same restriction already placed on the Cloudflare Access options below,
+generalized to cover any top-level key.
+
+The merged file is validated with `agentgateway --validate-only` on every
+start, same as `agentgateway_config` alone.
+
 #### Option: `secrets`
 
 A list of `{name, value}` entries. Each value is written to
@@ -314,6 +338,25 @@ loki_url: "https://logs-prod-xx.grafana.net/loki/api/v1/push"
 Set `alloy_config` to a full [Alloy River](https://grafana.com/docs/alloy/)
 configuration string. When set, all other collection options are ignored.
 
+#### Extra git-managed config file
+
+Set `extra_config_path` to a `.alloy` file, or a directory of `.alloy` files,
+**relative to `/config`** (your HA config directory), for example
+`alloy/extra.alloy`. A leading `/config/` is also accepted.
+
+```
+/config/alloy/
+    extra.alloy        # additional components, e.g. another prometheus.scrape
+```
+
+Alloy natively loads every `*.alloy` file in a directory as one combined
+config, so the add-on stages its own generated (or `alloy_config`) file
+alongside the extra file(s) in `/etc/alloy/config.d/` and runs `alloy run` on
+that directory — no custom merge step, but component names must be unique
+across all the staged files (Alloy itself refuses to start otherwise). The
+add-on refuses to start if `extra_config_path` matches no `.alloy` files or
+points outside `/config`.
+
 ### Options
 
 | Option | Default | Description |
@@ -327,6 +370,7 @@ configuration string. When set, all other collection options are ignored.
 | `remote_write_password` | `""` | HTTP Basic auth password |
 | `loki_url` | `""` | Loki push endpoint |
 | `alloy_config` | `""` | Fully custom Alloy River config (overrides all above) |
+| `extra_config_path` | `""` | Extra `.alloy` file/directory to merge in, relative to `/config` |
 
 ### Ports
 
@@ -869,6 +913,27 @@ Ensure port 443 is forwarded from your router to your Home Assistant host for ex
 | `auth_default_access` | `read-write` | Default access: `read-write`, `read-only`, `write-only`, `deny-all` |
 | `upstream_base_url` | `https://ntfy.sh` | Upstream server for iOS push notifications |
 | `log_level` | `info` | Log verbosity: `trace`, `debug`, `info`, `warn`, `error` |
+| `extra_config_path` | `""` | Extra `server.yml` settings to merge in, relative to `/config` |
+
+#### Extra git-managed config file
+
+Set `extra_config_path` to a YAML file, **relative to `/config`** (your HA
+config directory), for example `ntfy/extra.yml`. A leading `/config/` is also
+accepted.
+
+```
+/config/ntfy/
+    extra.yml        # e.g. visitor-request-limit-burst, enable-signup, ...
+```
+
+ntfy's `server.yml` has no native include, so the add-on appends this file's
+contents after its own generated settings. It must not set a key the add-on
+already manages (`base-url`, `listen-http`, `listen-https`, `cert-file`,
+`key-file`, `behind-proxy`, `cache-file`, `cache-duration`, `auth-file`,
+`attachment-cache-dir`, `auth-default-access`, `upstream-base-url`,
+`log-level`, `log-format`, `keepalive-interval`) — the add-on refuses to
+start and names the conflicting key if it does. Use it for any other
+[ntfy server option](https://docs.ntfy.sh/config/) the add-on doesn't expose.
 
 ### Ports
 
