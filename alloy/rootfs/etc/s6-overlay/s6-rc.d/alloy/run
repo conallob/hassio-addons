@@ -4,7 +4,10 @@
 # Start Grafana Alloy
 # ==============================================================================
 
-ALLOY_CONFIG_PATH="/etc/alloy/config.alloy"
+# A directory, not a single file: alloy.sh stages the add-on's generated
+# config plus any extra_config_path file(s) here, and `alloy run` merges
+# every *.alloy file in it into one config natively.
+ALLOY_CONFIG_DIR="/etc/alloy/config.d"
 ALLOY_LOG_LEVEL="${ALLOY_LOG_LEVEL:-info}"
 
 bashio::log.info "Starting Grafana Alloy (log level: ${ALLOY_LOG_LEVEL})..."
@@ -13,4 +16,4 @@ exec alloy run \
     --server.http.listen-addr=0.0.0.0:12345 \
     --storage.path=/data/alloy \
     --stability.level=generally-available \
-    "${ALLOY_CONFIG_PATH}"
+    "${ALLOY_CONFIG_DIR}"

@@ -62,6 +62,27 @@ Ensure port 443 is forwarded from your router to your Home Assistant host for ex
 | `auth_default_access` | `read-write` | Default access: `read-write`, `read-only`, `write-only`, `deny-all` |
 | `upstream_base_url` | `https://ntfy.sh` | Upstream server for iOS push notifications |
 | `log_level` | `info` | Log verbosity: `trace`, `debug`, `info`, `warn`, `error` |
+| `extra_config_path` | `""` | Extra `server.yml` settings to merge in, relative to `/config` |
+
+### Extra git-managed config file
+
+Set `extra_config_path` to a YAML file, **relative to `/config`** (your HA
+config directory), for example `ntfy/extra.yml`. A leading `/config/` is also
+accepted.
+
+```
+/config/ntfy/
+    extra.yml        # e.g. visitor-request-limit-burst, enable-signup, ...
+```
+
+ntfy's `server.yml` has no native include, so the add-on appends this file's
+contents after its own generated settings. It must not set a key the add-on
+already manages (`base-url`, `listen-http`, `listen-https`, `cert-file`,
+`key-file`, `behind-proxy`, `cache-file`, `cache-duration`, `auth-file`,
+`attachment-cache-dir`, `auth-default-access`, `upstream-base-url`,
+`log-level`, `log-format`, `keepalive-interval`) — the add-on refuses to
+start and names the conflicting key if it does. Use it for any other
+[ntfy server option](https://docs.ntfy.sh/config/) the add-on doesn't expose.
 
 ## Ports
 

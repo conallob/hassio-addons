@@ -14,9 +14,16 @@ declare remote_write_url
 declare remote_write_username
 declare remote_write_password
 declare alloy_config
+declare extra_config_path
 declare ha_token
 
-ALLOY_CONFIG_PATH="/etc/alloy/config.alloy"
+# Alloy natively loads every *.alloy file in a directory as one combined
+# config (component names must be unique across them), so the add-on's own
+# generated/custom config and extra_config_path's file(s) are staged here
+# together and Alloy does the merge itself — no custom merge step needed.
+ALLOY_CONFIG_DIR="/etc/alloy/config.d"
+ALLOY_GENERATED_PATH="${ALLOY_CONFIG_DIR}/00-addon-generated.alloy"
+HA_CONFIG_ROOT="/config"
 
 # ---------------------------------------------------------------------------
 # Read configuration from Home Assistant add-on options
@@ -30,6 +37,13 @@ remote_write_url=$(bashio::config 'remote_write_url')
 remote_write_username=$(bashio::config 'remote_write_username')
 remote_write_password=$(bashio::config 'remote_write_password')
 alloy_config=$(bashio::config 'alloy_config')
+extra_config_path=""
+bashio::config.has_value 'extra_config_path' && extra_config_path=$(bashio::config 'extra_config_path')
+
+# Clear any files left over from a previous start (e.g. extra_config_path was
+# removed, or pointed at different files).
+rm -rf "${ALLOY_CONFIG_DIR}"
+mkdir -p "${ALLOY_CONFIG_DIR}"
 
 # The Supervisor long-lived token is available via env; use it to authenticate
 # against the Home Assistant Prometheus endpoint.
@@ -61,7 +75,7 @@ bashio::log.info "Generating Alloy configuration..."
 
 if bashio::var.has_value "${alloy_config}"; then
     # User supplied a fully custom config — write it verbatim
-    printf '%s\n' "${alloy_config}" > "${ALLOY_CONFIG_PATH}"
+    printf '%s\n' "${alloy_config}" > "${ALLOY_GENERATED_PATH}"
     bashio::log.info "Using custom alloy_config"
 else
     {
@@ -151,13 +165,49 @@ loki.write "default" {
 LOGS_BLOCK
         fi
 
-    } > "${ALLOY_CONFIG_PATH}"
+    } > "${ALLOY_GENERATED_PATH}"
 fi
 
-bashio::log.info "Alloy configuration written to ${ALLOY_CONFIG_PATH}"
+bashio::log.info "Alloy configuration written to ${ALLOY_GENERATED_PATH}"
 bashio::log.info "Collect Prometheus: ${collect_prometheus}"
 bashio::log.info "Collect logs: ${collect_logs}"
 bashio::log.info "Log level: ${log_level}"
+
+# ---------------------------------------------------------------------------
+# extra_config_path: stage a git-managed .alloy file (or directory of them)
+# alongside the generated config, so `alloy run` merges both natively.
+# ---------------------------------------------------------------------------
+if bashio::var.has_value "${extra_config_path}"; then
+    extra_config_path="${extra_config_path#"${HA_CONFIG_ROOT}"/}"
+    extra_config_path="${extra_config_path#/}"
+
+    resolved=$(realpath -m "${HA_CONFIG_ROOT}/${extra_config_path}")
+    case "${resolved}" in
+        "${HA_CONFIG_ROOT}"/*) ;;
+        *)
+            bashio::log.fatal "extra_config_path must be inside ${HA_CONFIG_ROOT} (resolved to ${resolved})."
+            bashio::exit.nok
+            ;;
+    esac
+
+    staged=0
+    if [ -d "${resolved}" ]; then
+        while IFS= read -r -d '' f; do
+            cp "${f}" "${ALLOY_CONFIG_DIR}/extra-$(basename "${f}")"
+            staged=$((staged + 1))
+        done < <(find "${resolved}" -maxdepth 1 -type f -name '*.alloy' -print0)
+    elif [ -f "${resolved}" ]; then
+        cp "${resolved}" "${ALLOY_CONFIG_DIR}/extra-$(basename "${resolved}")"
+        staged=1
+    fi
+
+    if [ "${staged}" -eq 0 ]; then
+        bashio::log.fatal "extra_config_path matched no .alloy files: ${resolved}"
+        bashio::log.fatal "Check the path is relative to ${HA_CONFIG_ROOT} and the file(s) exist (e.g. after a git pull)."
+        bashio::exit.nok
+    fi
+    bashio::log.info "Merged ${staged} extra .alloy file(s) from ${resolved}"
+fi
 
 # Export log level for the s6 service
 printf '%s' "${log_level}" > /var/run/s6/container_environment/ALLOY_LOG_LEVEL
