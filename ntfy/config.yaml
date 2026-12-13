@@ -28,6 +28,9 @@ options:
   auth_default_access: "read-write"
   upstream_base_url: "https://ntfy.sh"
   log_level: "info"
+  # Additional server.yml settings to merge in, relative to /config (e.g. a
+  # git-managed checkout). Must not redefine a setting this add-on manages.
+  extra_config_path: ""
 schema:
   domain: "str?"
   ssl: bool
@@ -36,3 +39,4 @@ schema:
   auth_default_access: "list(read-write|read-only|write-only|deny-all)"
   upstream_base_url: "str?"
   log_level: "list(trace|debug|info|warn|error)"
+  extra_config_path: "str?"

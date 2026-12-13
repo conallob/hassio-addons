@@ -16,6 +16,9 @@ declare auth_default_access
 declare upstream_base_url
 declare log_level
 declare ingress_url
+declare extra_config_path
+
+HA_CONFIG_ROOT="/config"
 
 # ---------------------------------------------------------------------------
 # Read configuration from Home Assistant add-on options
@@ -27,6 +30,8 @@ keyfile=$(bashio::config 'keyfile')
 auth_default_access=$(bashio::config 'auth_default_access')
 upstream_base_url=$(bashio::config 'upstream_base_url')
 log_level=$(bashio::config 'log_level')
+extra_config_path=""
+bashio::config.has_value 'extra_config_path' && extra_config_path=$(bashio::config 'extra_config_path')
 
 # Retrieve the ingress URL so ntfy generates correct asset/redirect URLs
 # when accessed through the Home Assistant ingress proxy.
@@ -140,6 +145,47 @@ bashio::log.info "Generating ntfy server configuration..."
 } > /etc/ntfy/server.yml
 
 bashio::log.info "ntfy configuration written to /etc/ntfy/server.yml"
+
+# ---------------------------------------------------------------------------
+# extra_config_path: append additional, git-managed server.yml settings.
+# ntfy's config has no native include/multi-file support, so this is a plain
+# textual append; refuse any key this add-on already manages so the extra
+# file can't silently override ingress, auth or storage settings.
+# ---------------------------------------------------------------------------
+if bashio::var.has_value "${extra_config_path}"; then
+    extra_config_path="${extra_config_path#"${HA_CONFIG_ROOT}"/}"
+    extra_config_path="${extra_config_path#/}"
+
+    resolved=$(realpath -m "${HA_CONFIG_ROOT}/${extra_config_path}")
+    case "${resolved}" in
+        "${HA_CONFIG_ROOT}"/*) ;;
+        *)
+            bashio::log.fatal "extra_config_path must be inside ${HA_CONFIG_ROOT} (resolved to ${resolved})."
+            bashio::exit.nok
+            ;;
+    esac
+    if [ ! -f "${resolved}" ]; then
+        bashio::log.fatal "extra_config_path does not exist: ${resolved}"
+        bashio::exit.nok
+    fi
+
+    managed_keys="base-url listen-http listen-https cert-file key-file behind-proxy cache-file cache-duration auth-file attachment-cache-dir auth-default-access upstream-base-url log-level log-format keepalive-interval"
+    extra_keys=$(grep -oE '^[a-z][a-z0-9-]*:' "${resolved}" | tr -d ':')
+    for key in ${extra_keys}; do
+        for managed in ${managed_keys}; do
+            if [ "${key}" = "${managed}" ]; then
+                bashio::log.fatal "extra_config_path (${resolved}) sets '${key}:', which this add-on already manages. Remove it from the extra file."
+                bashio::exit.nok
+            fi
+        done
+    done
+
+    {
+        printf '\n# --- included from %s (extra_config_path) ---\n' "${resolved}"
+        cat "${resolved}"
+    } >> /etc/ntfy/server.yml
+    bashio::log.info "Merged extra ntfy config from ${resolved}"
+fi
 
 # Summary
 bashio::log.info "---"

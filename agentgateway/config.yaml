@@ -20,6 +20,9 @@ map:
 
 options:
   agentgateway_config: ""
+  # Additional YAML file to merge in, relative to /config (e.g. a git-managed
+  # checkout). Its top-level keys are appended after agentgateway_config's own.
+  extra_config_path: ""
   secrets: []
   # Cloudflare Access (both required together). The full hostname, not just
   # the team name: <your-team>.cloudflareaccess.com
@@ -29,6 +32,7 @@ options:
 
 schema:
   agentgateway_config: str
+  extra_config_path: "str?"
   secrets:
     - name: match(^[A-Za-z0-9][A-Za-z0-9_.-]*$)
       value: password

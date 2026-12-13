@@ -5,6 +5,13 @@
 #
 #   agentgateway_config  Native agentgateway YAML, used verbatim. Validate it
 #                        against https://agentgateway.dev/schema/config.
+#   extra_config_path    An additional YAML file, relative to /config (e.g. a
+#                        git-managed checkout), whose top-level keys are
+#                        appended after agentgateway_config's own. agentgateway
+#                        has no native multi-file/include support, so this is
+#                        a textual merge: it's refused if either file defines
+#                        the same top-level key, since YAML would otherwise
+#                        let one silently win.
 #   secrets              List of {name, value}. Each value is written to
 #                        /data/secrets/<name> (mode 0600, no trailing newline)
 #                        so the config can reference it as `file:` instead of
@@ -27,6 +34,7 @@
 # ==============================================================================
 
 declare config
+declare extra_config_path
 declare name
 declare value
 declare cf_team
@@ -36,6 +44,7 @@ DATA_DIR="/data/agentgateway"
 SECRETS_DIR="/data/secrets"
 CONFIG_PATH="${DATA_DIR}/config.yaml"
 KEY_PATH="${DATA_DIR}/session.key"
+HA_CONFIG_ROOT="/config"
 
 mkdir -p "${DATA_DIR}" "${SECRETS_DIR}"
 chmod 700 "${SECRETS_DIR}"
@@ -49,6 +58,48 @@ if [ -z "${config}" ]; then
     bashio::exit.nok
 fi
 printf '%s\n' "${config}" > "${CONFIG_PATH}"
+
+# ---------------------------------------------------------------------------
+# extra_config_path: merge in a second, git-managed YAML file. agentgateway
+# has no native include, so this is a plain textual append; refuse on any
+# top-level key both files define, since YAML would otherwise just let the
+# later one win silently.
+# ---------------------------------------------------------------------------
+extra_config_path=""
+bashio::config.has_value 'extra_config_path' && extra_config_path=$(bashio::config 'extra_config_path')
+
+if bashio::var.has_value "${extra_config_path}"; then
+    # Accept both "extra.yaml" and "/config/extra.yaml"
+    extra_config_path="${extra_config_path#"${HA_CONFIG_ROOT}"/}"
+    extra_config_path="${extra_config_path#/}"
+
+    resolved=$(realpath -m "${HA_CONFIG_ROOT}/${extra_config_path}")
+    case "${resolved}" in
+        "${HA_CONFIG_ROOT}"/*) ;;
+        *)
+            bashio::log.fatal "extra_config_path must be inside ${HA_CONFIG_ROOT} (resolved to ${resolved})."
+            bashio::exit.nok
+            ;;
+    esac
+    if [ ! -f "${resolved}" ]; then
+        bashio::log.fatal "extra_config_path does not exist: ${resolved}"
+        bashio::exit.nok
+    fi
+
+    base_keys=$(grep -oE '^[A-Za-z_][A-Za-z0-9_-]*:' "${CONFIG_PATH}" | sort -u)
+    extra_keys=$(grep -oE '^[A-Za-z_][A-Za-z0-9_-]*:' "${resolved}" | sort -u)
+    dup_keys=$(comm -12 <(printf '%s\n' "${base_keys}") <(printf '%s\n' "${extra_keys}"))
+    if [ -n "${dup_keys}" ]; then
+        bashio::log.fatal "extra_config_path (${resolved}) redefines top-level key(s) already in agentgateway_config: $(printf '%s' "${dup_keys}" | tr '\n' ' ')"
+        bashio::exit.nok
+    fi
+
+    {
+        printf '\n# --- included from %s (extra_config_path) ---\n' "${resolved}"
+        cat "${resolved}"
+    } >> "${CONFIG_PATH}"
+    bashio::log.info "Merged extra config from ${resolved}"
+fi
 
 # ---------------------------------------------------------------------------
 # Cloudflare Access: gateway-wide JWT validation

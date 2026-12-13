@@ -35,6 +35,30 @@ start on an invalid config, printing the gateway's own error.
 The gateway's YAML configuration. Required: the add-on will not start with it
 empty.
 
+### Option: `extra_config_path`
+
+An additional YAML file to merge in, **relative to `/config`** (your HA config
+directory — mounted read-only), for example `agentgateway/extra.yaml`. A
+leading `/config/` is also accepted. Leave empty to disable.
+
+This is intended for a git-managed checkout:
+
+```
+/config/agentgateway/
+    extra.yaml        # additional top-level keys, e.g. more binds/targets
+```
+
+agentgateway has no native way to load more than one config file, so the
+add-on appends the extra file's contents after `agentgateway_config`'s own.
+Because this is a textual append, not a real YAML merge, **the two files must
+not define the same top-level key** (`binds`, `targets`, `policies`, ...) —
+the add-on refuses to start and names the conflicting key if they do. This is
+the same restriction already placed on the Cloudflare Access options below,
+generalized to cover any top-level key.
+
+The merged file is validated with `agentgateway --validate-only` on every
+start, same as `agentgateway_config` alone.
+
 ### Option: `secrets`
 
 A list of `{name, value}` entries. Each value is written to

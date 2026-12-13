@@ -30,6 +30,11 @@ options:
   remote_write_username: ""
   remote_write_password: ""
   alloy_config: ""
+  # Additional .alloy file or directory of .alloy files to merge in, relative
+  # to /config (e.g. a git-managed checkout). Alloy natively loads every
+  # *.alloy file in a directory as one combined config, so this is wired
+  # straight into that mechanism rather than a custom merge step.
+  extra_config_path: ""
 schema:
   log_level: "list(trace|debug|info|warn|error)"
   collect_prometheus: bool
@@ -40,3 +45,4 @@ schema:
   remote_write_username: "str?"
   remote_write_password: "str?"
   alloy_config: "str?"
+  extra_config_path: "str?"

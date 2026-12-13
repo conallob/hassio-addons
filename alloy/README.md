@@ -55,6 +55,25 @@ loki_url: "https://logs-prod-xx.grafana.net/loki/api/v1/push"
 Set `alloy_config` to a full [Alloy River](https://grafana.com/docs/alloy/)
 configuration string. When set, all other collection options are ignored.
 
+### Extra git-managed config file
+
+Set `extra_config_path` to a `.alloy` file, or a directory of `.alloy` files,
+**relative to `/config`** (your HA config directory), for example
+`alloy/extra.alloy`. A leading `/config/` is also accepted.
+
+```
+/config/alloy/
+    extra.alloy        # additional components, e.g. another prometheus.scrape
+```
+
+Alloy natively loads every `*.alloy` file in a directory as one combined
+config, so the add-on stages its own generated (or `alloy_config`) file
+alongside the extra file(s) in `/etc/alloy/config.d/` and runs `alloy run` on
+that directory — no custom merge step, but component names must be unique
+across all the staged files (Alloy itself refuses to start otherwise). The
+add-on refuses to start if `extra_config_path` matches no `.alloy` files or
+points outside `/config`.
+
 ## Options
 
 | Option | Default | Description |
@@ -68,6 +87,7 @@ configuration string. When set, all other collection options are ignored.
 | `remote_write_password` | `""` | HTTP Basic auth password |
 | `loki_url` | `""` | Loki push endpoint |
 | `alloy_config` | `""` | Fully custom Alloy River config (overrides all above) |
+| `extra_config_path` | `""` | Extra `.alloy` file/directory to merge in, relative to `/config` |
 
 ## Ports
 
