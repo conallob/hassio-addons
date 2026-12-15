@@ -14,9 +14,10 @@ LABEL \
     io.hass.version="${BUILD_VERSION}" \
     maintainer="Conall O'Brien <conall@conall.net>"
 
-# Install jq for parsing Home Assistant options
+# Install jq for parsing Home Assistant options, and systemd for journalctl,
+# which Vector's journald source runs to read other add-ons' logs
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends jq \
+    && apt-get install -y --no-install-recommends jq systemd \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy Vector binary from the official image

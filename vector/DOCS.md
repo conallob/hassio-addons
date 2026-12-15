@@ -172,6 +172,35 @@ Default: `info`
 
 ---
 
+## Collecting other add-ons' logs (`journald`)
+
+The add-on has read-only access to the host journal (`journald: true`) and
+includes `journalctl`, so a `journald` source can read what Supervisor logs for
+every add-on. Add-on log lines have `SYSLOG_IDENTIFIER` set to the container
+name (`app_<hash>_<slug>`, `addon_<hash>_<slug>` on older Supervisors).
+Vector's `include_matches` takes exact values only, so read the whole journal
+and filter in a `filter` transform:
+
+```yaml
+sources:
+  addon_logs:
+    type: journald
+    journal_directory: /var/log/journal
+    current_boot_only: true
+
+transforms:
+  addon_logs_only:
+    type: filter
+    inputs: [addon_logs]
+    condition: |
+      id = string(.SYSLOG_IDENTIFIER) ?? ""
+      (starts_with(id, "app_") || starts_with(id, "addon_")) && id != "app_<hash>_vector"
+```
+
+Exclude this add-on's own identifier, or its own log lines (including errors
+from its sinks) are fed back into the pipeline. The journal can be large: filter
+by `PRIORITY` or identifier before a paid sink.
+
 ## Ports
 
 | Port | Purpose |
