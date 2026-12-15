@@ -1,6 +1,6 @@
 name: "Vector"
 description: "High-performance observability data pipeline"
-version: "0.61.0"
+version: "0.62.0"
 slug: "vector"
 init: false
 arch:
@@ -26,6 +26,9 @@ ports_description:
   6000/tcp: "Available for a syslog TCP source on a custom port, if defined in vector_config"
   6000/udp: "Available for a syslog UDP source on a custom port, if defined in vector_config"
   9000/tcp: "Available for a Vector-to-Vector source, if defined in vector_config"
+# Read-only access to the host journal (/var/log/journal), where Supervisor
+# sends every add-on's stdout/stderr. Lets a `journald` source collect them.
+journald: true
 map:
   - config:rw
   - share:rw
