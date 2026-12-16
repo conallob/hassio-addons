@@ -1,6 +1,6 @@
 name: "Vector"
 description: "High-performance observability data pipeline"
-version: "0.62.0"
+version: "0.64.0"
 slug: "vector"
 init: false
 arch:
