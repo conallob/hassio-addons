@@ -1648,7 +1648,7 @@ credentials) first to isolate whether the issue is ingress-proxy-specific.
 ---
 ### [Vector](https://github.com/conallob/hassio-addons/tree/master/vector)
 
-**Version**: 0.62.0
+**Version**: 0.64.0
 
 High-performance observability data pipeline
 
