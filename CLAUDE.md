@@ -106,7 +106,7 @@ Do **not** map ports 80 or 443 if the service does not actively use them — HA 
 
 ### alloy (`alloy/`)
 
-- **Version**: 1.22.1, tracking upstream Grafana Alloy releases (`FROM grafana/alloy:v1.22.1` is a literal tag so Dependabot can bump it; bump `config.yaml` `version` in the same PR, which the 1.22.1 Dependabot PR missed).
+- **Version**: 1.23.0, tracking upstream Grafana Alloy releases (`FROM grafana/alloy:v1.23.0` is a literal tag so Dependabot can bump it; bump `config.yaml` `version` in the same PR, which the 1.22.1 Dependabot PR missed; this PR corrected it).
 - **Purpose**: Grafana Alloy observability pipeline, configurable to collect:
   - Home Assistant Prometheus metrics (scrape `http://supervisor/core/api/prometheus` with HA token)
   - Home Assistant log forwarding (loki-compatible output)
