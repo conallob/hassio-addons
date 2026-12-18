@@ -279,7 +279,7 @@ generated key into the config file. This add-on instead generates one at
 ---
 ### [Grafana Alloy](https://github.com/conallob/hassio-addons/tree/master/alloy)
 
-**Version**: 1.22.0
+**Version**: 1.23.0
 
 Grafana Alloy observability collector — scrape Home Assistant Prometheus metrics and/or forward logs to Loki
 
@@ -357,6 +357,14 @@ across all the staged files (Alloy itself refuses to start otherwise). The
 add-on refuses to start if `extra_config_path` matches no `.alloy` files or
 points outside `/config`.
 
+#### Components above general availability
+
+Alloy refuses to load a component that is below its stability level, so a config using, for example, `otelcol.auth.google` (public-preview) needs `stability_level: public-preview`. The add-on log prints the level in force.
+
+#### Google Cloud credentials
+
+Set `google_credentials_path` to a credentials file under `/config` (for example `alloy/gcp/credentials.json`, kept out of git) and Google Application Default Credentials find it: `otelcol.auth.google` and the other Google components need no extra setting. The add-on refuses to start if the path is outside `/config` or the file is missing, and never prints the file's contents. With only `extra_config_path` set, `collect_prometheus` and `collect_logs` can both be `false`; Alloy then runs just your files.
+
 ### Options
 
 | Option | Default | Description |
@@ -371,6 +379,8 @@ points outside `/config`.
 | `loki_url` | `""` | Loki push endpoint |
 | `alloy_config` | `""` | Fully custom Alloy River config (overrides all above) |
 | `extra_config_path` | `""` | Extra `.alloy` file/directory to merge in, relative to `/config` |
+| `stability_level` | `generally-available` | Alloy's `--stability.level`: `generally-available`, `public-preview` or `experimental` |
+| `google_credentials_path` | `""` | Google credentials file (service account key or `external_account`), relative to `/config`; exported as `GOOGLE_APPLICATION_CREDENTIALS` |
 
 ### Ports
 
