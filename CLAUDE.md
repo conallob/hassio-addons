@@ -106,12 +106,14 @@ Do **not** map ports 80 or 443 if the service does not actively use them — HA 
 
 ### alloy (`alloy/`)
 
-- **Version**: 1.22.0, tracking upstream Grafana Alloy releases (`FROM grafana/alloy:v1.22.0` is a literal tag so Dependabot can bump it).
+- **Version**: 1.22.1, tracking upstream Grafana Alloy releases (`FROM grafana/alloy:v1.22.1` is a literal tag so Dependabot can bump it; bump `config.yaml` `version` in the same PR, which the 1.22.1 Dependabot PR missed).
 - **Purpose**: Grafana Alloy observability pipeline, configurable to collect:
   - Home Assistant Prometheus metrics (scrape `http://supervisor/core/api/prometheus` with HA token)
   - Home Assistant log forwarding (loki-compatible output)
   - Both simultaneously
 - **Status**: Implemented — Dockerfile, s6-overlay service, and init script (`alloy/rootfs/etc/cont-init.d/alloy.sh`) generating config from add-on options are in place.
+- **`stability_level`** (default `generally-available`): passed to `alloy run --stability.level`. Needed for public-preview components such as `otelcol.auth.google`, which Alloy otherwise refuses to load. Exported to the run script through `/var/run/s6/container_environment/ALLOY_STABILITY_LEVEL`.
+- **`google_credentials_path`**: a credentials file relative to `/config` (same containment check as `extra_config_path`, fatal if missing), exported as `GOOGLE_APPLICATION_CREDENTIALS` for Application Default Credentials. `alloy.sh` removes a value left from an earlier start. With `extra_config_path` set, `collect_prometheus`/`collect_logs`/`alloy_config` may all be empty (the generated file is then empty).
 - **`extra_config_path`**: an extra `.alloy` file, or directory of them, relative to `/config` (a git-managed checkout). Alloy natively loads every `*.alloy` file in a directory as one combined config (`alloy run <dir>`, component names must be unique across files), so `alloy.sh` stages its own generated (or `alloy_config`) file plus the extra file(s) into `/etc/alloy/config.d/` and the run script points `alloy run` at that directory instead of a single file — the merge itself is Alloy's, not a custom step.
 
 ### calibre-web-automated (`calibre-web-automated/`)

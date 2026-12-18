@@ -1,6 +1,6 @@
 name: "Grafana Alloy"
 description: "Grafana Alloy observability collector — scrape Home Assistant Prometheus metrics and/or forward logs to Loki"
-version: "1.22.0"
+version: "1.22.1"
 slug: "alloy"
 init: false
 arch:
@@ -35,6 +35,13 @@ options:
   # *.alloy file in a directory as one combined config, so this is wired
   # straight into that mechanism rather than a custom merge step.
   extra_config_path: ""
+  # Alloy's stability gate. Components such as otelcol.auth.google are
+  # public-preview and refuse to load at the default level.
+  stability_level: "generally-available"
+  # Google service account key or external_account (Workload Identity
+  # Federation) file, relative to /config. Exported as
+  # GOOGLE_APPLICATION_CREDENTIALS for Google Application Default Credentials.
+  google_credentials_path: ""
 schema:
   log_level: "list(trace|debug|info|warn|error)"
   collect_prometheus: bool
@@ -46,3 +53,5 @@ schema:
   remote_write_password: "str?"
   alloy_config: "str?"
   extra_config_path: "str?"
+  stability_level: "list(generally-available|public-preview|experimental)"
+  google_credentials_path: "str?"
