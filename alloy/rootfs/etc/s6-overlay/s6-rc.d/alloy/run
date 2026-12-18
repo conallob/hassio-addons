@@ -9,11 +9,12 @@
 # every *.alloy file in it into one config natively.
 ALLOY_CONFIG_DIR="/etc/alloy/config.d"
 ALLOY_LOG_LEVEL="${ALLOY_LOG_LEVEL:-info}"
+ALLOY_STABILITY_LEVEL="${ALLOY_STABILITY_LEVEL:-generally-available}"
 
-bashio::log.info "Starting Grafana Alloy (log level: ${ALLOY_LOG_LEVEL})..."
+bashio::log.info "Starting Grafana Alloy (log level: ${ALLOY_LOG_LEVEL}, stability: ${ALLOY_STABILITY_LEVEL})..."
 
 exec alloy run \
     --server.http.listen-addr=0.0.0.0:12345 \
     --storage.path=/data/alloy \
-    --stability.level=generally-available \
+    --stability.level="${ALLOY_STABILITY_LEVEL}" \
     "${ALLOY_CONFIG_DIR}"
