@@ -29,8 +29,11 @@ remote_write_password: "<Grafana Cloud API key>"
 
 Home Assistant exposes a Prometheus endpoint at `/api/prometheus` (requires the
 [Prometheus integration](https://www.home-assistant.io/integrations/prometheus/)
-to be enabled). The add-on authenticates using the Supervisor token
-automatically — no manual token configuration needed.
+to be enabled). The add-on scrapes it through the Supervisor proxy
+(`http://supervisor/core/api/prometheus`), authenticating with its Supervisor
+token; `homeassistant_api: true` in `config.yaml` is what permits that. Without
+it the Supervisor logs `Not permitted API access` and the scrape target is down.
+No manual token configuration is needed.
 
 ### Forward Home Assistant logs to Loki
 

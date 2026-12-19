@@ -91,7 +91,8 @@ else
             cat <<PROMETHEUS_BLOCK
 // Scrape Home Assistant Prometheus metrics via the Supervisor proxy
 prometheus.scrape "home_assistant" {
-  targets = [{"__address__" = "supervisor/core/api/prometheus", "__scheme__" = "http"}]
+  targets = [{"__address__" = "supervisor", "__scheme__" = "http"}]
+  metrics_path = "/core/api/prometheus"
   scrape_interval = "${prometheus_scrape_interval}"
   authorization {
     type        = "Bearer"
