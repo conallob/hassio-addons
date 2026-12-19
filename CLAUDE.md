@@ -106,7 +106,7 @@ Do **not** map ports 80 or 443 if the service does not actively use them — HA 
 
 ### alloy (`alloy/`)
 
-- **Version**: 1.23.0-1: upstream 1.23.0 plus an add-on revision suffix (bump the suffix for add-on-only changes so Supervisor offers an update; reset it on an upstream bump) (`FROM grafana/alloy:v1.23.0` is a literal tag so Dependabot can bump it; bump `config.yaml` `version` in the same PR, which the 1.22.1 Dependabot PR missed; this PR corrected it).
+- **Version**: 1.23.0, tracking upstream Grafana Alloy releases one-to-one, so an add-on-only change (such as `homeassistant_api`) does not change it and the installs must rebuild the add-on (`FROM grafana/alloy:v1.23.0` is a literal tag so Dependabot can bump it; bump `config.yaml` `version` in the same PR, which the 1.22.1 Dependabot PR missed; this PR corrected it).
 - **`homeassistant_api: true`** is required for the Supervisor proxy to Core (`http://supervisor/core/api/prometheus`); without it the Supervisor logs `Not permitted API access: <slug>` and every scrape is `up == 0`.
 - **Purpose**: Grafana Alloy observability pipeline, configurable to collect:
   - Home Assistant Prometheus metrics (scrape `http://supervisor/core/api/prometheus` with HA token)

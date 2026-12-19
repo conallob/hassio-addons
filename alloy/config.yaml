@@ -1,6 +1,6 @@
 name: "Grafana Alloy"
 description: "Grafana Alloy observability collector — scrape Home Assistant Prometheus metrics and/or forward logs to Loki"
-version: "1.23.0-1"
+version: "1.23.0"
 slug: "alloy"
 init: false
 # Lets the add-on use the Supervisor proxy to Home Assistant Core
