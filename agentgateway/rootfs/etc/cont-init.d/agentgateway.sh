@@ -146,6 +146,9 @@ policies:
   policy:
     jwtAuth:
       mode: strict
+      # Keep the validated token on the request: backends such as the Obsidian
+      # add-on authenticate on Cf-Access-Jwt-Assertion themselves.
+      preserveToken: true
       issuer: https://${cf_team}
       audiences:
       - ${cf_aud}
