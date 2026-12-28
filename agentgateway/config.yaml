@@ -1,6 +1,6 @@
 name: "agentgateway"
 description: "MCP gateway: federates several MCP servers behind one OAuth-protected endpoint, injecting per-backend credentials and enforcing per-tool policy"
-version: "1.8.1-1"
+version: "1.8.1"
 slug: "agentgateway"
 init: false
 arch:
