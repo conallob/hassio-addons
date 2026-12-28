@@ -245,6 +245,15 @@ issuer, and its audience. Because the policy is gateway-wide it covers every
 route, including ones added later. The keys are fetched when the add-on starts,
 so a mistyped team hostname fails immediately with the fetch error.
 
+The validated token is **passed on to the backends** (`preserveToken: true`).
+agentgateway otherwise strips a validated JWT from the request, and a backend
+that does its own Cloudflare Access check on `Cf-Access-Jwt-Assertion` (for
+example the Obsidian add-on in Cloudflare Access mode) would answer every
+request with 401. Requests without a valid token are still rejected at the
+gateway. If a backend should not receive the Access JWT, drop the
+`cloudflare_access_*` options and configure `jwtAuth` yourself with
+`preserveToken: false` (the agentgateway default) on the routes you choose.
+
 **Restrictions.** The generated policy targets the gateway named
 `default/default`, which is what a `binds:` or `mcp:` config produces. A policy
 aimed at a gateway that doesn't exist still passes validation and would leave
