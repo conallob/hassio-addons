@@ -16,7 +16,7 @@ Or manually: **Settings** → **Add-ons** → **Add-on Store** → **⋮** → *
 
 ### [agentgateway](https://github.com/conallob/hassio-addons/tree/master/agentgateway)
 
-**Version**: 1.8.1
+**Version**: 1.8.1-1
 
 MCP gateway: federates several MCP servers behind one OAuth-protected endpoint, injecting per-backend credentials and enforcing per-tool policy
 

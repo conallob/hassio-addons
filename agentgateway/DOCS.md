@@ -74,6 +74,9 @@ backendAuth:
 
 agentgateway watches file references, so a changed secret file is picked up
 without a gateway restart; the add-on rewrites the files whenever it starts.
+The gateway starts only after that init step has written its config, so a
+change to `agentgateway_config`, `extra_config_path` or `secrets` takes effect
+on a single add-on restart.
 Names may contain letters, digits, `_`, `.` and `-`.
 
 ### Options: `cloudflare_access_team_hostname` and `cloudflare_access_aud`
